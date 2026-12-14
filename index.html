@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NVIDIA Silicon Explorer — Blackwell, Hopper/Ada &amp; Ampere</title>
+  <meta name="description" content="Interactive GPU die, SM/memory harvesting, 300mm wafer yield, bandwidth, FP4/FP8 Tensor TFLOPS, TDP, and pricing explorer across NVIDIA Blackwell, Hopper, Ada Lovelace, and Ampere (20 dies, 80 SKUs)." />
+  <meta property="og:title" content="NVIDIA Silicon Explorer — Blackwell, Hopper/Ada & Ampere" />
+  <meta property="og:description" content="Compare 20 NVIDIA GPU silicon dies and 80 binned SKUs across 3 generations with interactive GPC/SM floorplans, 300mm wafer diagrams, bandwidth, FP4/FP8 Tensor TFLOPS, TDP, and pricing." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nse-theme');
+        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        if (saved === 'light' || (!saved && prefersLight)) {
+          document.documentElement.classList.add('light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+
+  <!-- Mobile Top Header (< lg) -->
+  <div class="lg:hidden sticky top-0 z-30 bg-[var(--sidebar)] border-b border-[var(--border)] px-3 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="mobile-menu-open" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] shrink-0">
+        Menu
+      </button>
+      <span class="text-sm font-semibold text-[var(--foreground)] truncate">NVIDIA Silicon</span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="inline-flex rounded-md p-0.5 bg-[var(--content)] border border-[var(--border)]">
+        <button data-gen="blackwell" type="button" class="gen-pill-mobile px-2 py-1 rounded text-xs font-medium">GB</button>
+        <button data-gen="ada_hopper" type="button" class="gen-pill-mobile px-2 py-1 rounded text-xs font-medium">AD/GH</button>
+        <button data-gen="ampere" type="button" class="gen-pill-mobile px-2 py-1 rounded text-xs font-medium">GA</button>
+      </div>
+      <button type="button" class="theme-toggle-btn px-2 py-1.5 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" aria-label="Toggle color theme" title="Toggle light / dark theme">
+        <span class="theme-toggle-label">Light</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div id="mobile-backdrop" class="hidden fixed inset-0 z-40 lg:hidden" style="background: color-mix(in srgb, var(--background) 65%, transparent); backdrop-filter: blur(2px);"></div>
+
+  <!-- App Shell: Left Sidebar + Main Content -->
+  <div class="flex min-w-0">
+
+    <!-- Sidebar -->
+    <aside id="app-sidebar" class="hidden lg:flex flex-col fixed inset-y-0 left-0 lg:sticky lg:top-0 lg:inset-auto lg:self-start z-50 lg:z-10 w-72 max-w-[85vw] lg:max-w-none shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] overflow-y-auto p-4 space-y-5">
+      <!-- Brand + Theme Toggle / Mobile Close -->
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+        <div class="space-y-0.5 min-w-0">
+          <div class="text-sm font-semibold text-[var(--foreground)] tracking-tight">NVIDIA Silicon Explorer</div>
+          <div class="text-xs text-[var(--muted-foreground)]">3 Gens &middot; 20 Dies &middot; 80 SKUs</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" class="theme-toggle-btn px-2 py-1 rounded text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" aria-label="Toggle color theme" title="Toggle light / dark theme">
+            <span class="theme-toggle-label">Light</span>
+          </button>
+          <button id="mobile-menu-close" type="button" class="lg:hidden px-2 py-1 rounded text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary View Navigation -->
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] px-1">Views</div>
+        <nav class="space-y-1" aria-label="Primary views">
+          <button data-view="inspector" type="button" class="nav-view-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium border flex items-center justify-between transition-colors">
+            <span>Silicon Inspector</span>
+            <span class="font-mono text-xs opacity-75">Floorplan</span>
+          </button>
+          <button data-view="matrix" type="button" class="nav-view-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium border flex items-center justify-between transition-colors">
+            <span>Full Lineup Matrix</span>
+            <span class="font-mono text-xs opacity-75">Overlays</span>
+          </button>
+          <button data-view="compare" type="button" class="nav-view-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium border flex items-center justify-between transition-colors">
+            <span>3-Gen Compare</span>
+            <span class="font-mono text-xs opacity-75">GA &rarr; AD &rarr; GB</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Generation Switcher (3 Generations) -->
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] px-1">Generation</div>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <button data-gen="blackwell" type="button" class="gen-btn px-1.5 py-1.5 rounded-md text-xs font-medium transition-colors text-center">
+            Blackwell
+          </button>
+          <button data-gen="ada_hopper" type="button" class="gen-btn px-1.5 py-1.5 rounded-md text-xs font-medium transition-colors text-center">
+            Hop/Ada
+          </button>
+          <button data-gen="ampere" type="button" class="gen-btn px-1.5 py-1.5 rounded-md text-xs font-medium transition-colors text-center">
+            Ampere
+          </button>
+        </div>
+      </div>
+
+      <!-- Grouped Die Tree -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span id="sidebar-dies-heading" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Blackwell Dies</span>
+          <span id="sidebar-dies-count" class="text-xs font-mono text-[var(--muted-foreground)]">8 dies</span>
+        </div>
+        <div id="sidebar-die-tree" class="space-y-3"></div>
+      </div>
+
+      <!-- Segment Filter -->
+      <div class="space-y-1.5 pt-3 border-t border-[var(--border)]">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] px-1">Segment Filter</div>
+        <div class="flex flex-wrap gap-1">
+          <button data-segment="all" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">All</button>
+          <button data-segment="Datacenter" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">Datacenter</button>
+          <button data-segment="Workstation" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">Workstation</button>
+          <button data-segment="Desktop" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">Desktop</button>
+          <button data-segment="Laptop" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">Laptop</button>
+          <button data-segment="AI SoC" type="button" class="seg-btn px-2 py-1 rounded text-xs font-medium border transition-colors">AI SoC</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 py-5 sm:py-6">
+      <div class="max-w-6xl mx-auto space-y-5 min-w-0">
+
+        <!-- VIEW 1: SILICON INSPECTOR -->
+        <div id="view-inspector" class="space-y-5 min-w-0">
+          <!-- To-Scale Generation Strip -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 id="inspector-gen-title" class="text-base sm:text-lg font-semibold text-[var(--foreground)]"></h1>
+                <p id="inspector-gen-subtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+              </div>
+              <span id="inspector-scale-note" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <div id="die-scale-strip" class="grid gap-2.5 items-stretch pt-1"></div>
+          </section>
+
+          <!-- Interactive Floorplan + Binning Ladder -->
+          <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 min-w-0">
+            <!-- Left (7 cols): Floorplan + Spec/BW/Tensor/TDP/Price Readout + Wafer SVG -->
+            <div class="xl:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col gap-4 min-w-0">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 id="floorplan-title" class="text-base font-semibold text-[var(--foreground)]"></h2>
+                    <span id="floorplan-badge" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border"></span>
+                    <span id="floorplan-node-badge" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+                  </div>
+                  <p id="floorplan-subtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <div class="inline-flex rounded-md p-0.5 bg-[var(--content)] border border-[var(--border)]" role="group" aria-label="Tensor sparsity mode">
+                    <button data-sparsity="dense" type="button" class="sparsity-btn px-2 py-1 rounded text-xs font-medium transition-colors">Dense</button>
+                    <button data-sparsity="sparse" type="button" class="sparsity-btn px-2 py-1 rounded text-xs font-medium transition-colors">Sparse 2:4</button>
+                  </div>
+                  <button id="btn-layout-mode" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity">
+                    Simulate Defect Pattern
+                  </button>
+                </div>
+              </div>
+
+              <!-- Spec / Bandwidth / Tensor / TDP / Pricing Readout Grid -->
+              <div id="spec-readout" class="space-y-2.5"></div>
+
+              <!-- Silicon Die Visual -->
+              <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 sm:p-4 space-y-3 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                  <span id="topology-label" class="font-mono"></span>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span id="legend-active-dot" class="w-3 h-3 rounded-sm inline-block"></span>
+                      Active SM
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-sm inline-block border border-[var(--border)] sm-disabled"></span>
+                      Fused-off SM
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-sm inline-block border border-[var(--border)] mc-disabled"></span>
+                      Bus / HBM Cut
+                    </span>
+                  </div>
+                </div>
+
+                <div class="w-full overflow-x-auto pb-1">
+                  <div id="die-diagram" class="mx-auto min-w-[290px]"></div>
+                </div>
+
+                <p id="sku-note" class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--card-border)] leading-relaxed"></p>
+              </div>
+
+              <!-- 300mm Wafer Economics -->
+              <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-4 min-w-0">
+                <div id="wafer-svg-wrap" class="w-28 h-28 shrink-0 flex items-center justify-center"></div>
+                <div class="space-y-1.5 flex-1 min-w-0 text-center sm:text-left">
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">300mm Wafer Economics</h3>
+                    <span id="wafer-count-badge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]"></span>
+                  </div>
+                  <p id="wafer-explanation" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right (5 cols): Binning Ladder -->
+            <div class="xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col gap-3 min-w-0">
+              <div>
+                <h2 id="ladder-title" class="text-base font-semibold text-[var(--foreground)]"></h2>
+                <p class="text-xs text-[var(--muted-foreground)]">
+                  Ordered from cleanest silicon to most cut-down. Click any SKU to update the floorplan.
+                </p>
+              </div>
+              <div id="binning-ladder" class="space-y-2.5 flex-1"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 2: FULL LINEUP MATRIX -->
+        <div id="view-matrix" class="hidden space-y-4 min-w-0">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h1 class="text-lg font-semibold text-[var(--foreground)]">Full Lineup Comparison Matrix</h1>
+                  <p id="matrix-mode-desc" class="text-xs text-[var(--muted-foreground)]"></p>
+                </div>
+
+                <!-- 7 Overlay Modes -->
+                <div class="inline-flex flex-wrap rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)] self-start lg:self-auto shrink-0 gap-0.5">
+                  <button data-overlay="own" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">% of Die</button>
+                  <button data-overlay="cuda" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">CUDA</button>
+                  <button data-overlay="bw" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">Bandwidth</button>
+                  <button data-overlay="fp4" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">FP4 Tensor</button>
+                  <button data-overlay="fp8" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">FP8 Tensor</button>
+                  <button data-overlay="tdp" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">TDP (W)</button>
+                  <button data-overlay="price" type="button" class="overlay-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors">Pricing</button>
+                </div>
+              </div>
+
+              <!-- Scope, Sparsity & Search Toolbar -->
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-3 border-b border-[var(--card-border)]">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)]">
+                    <button data-scope="active" type="button" class="matrix-scope-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">Selected Gen</button>
+                    <button data-scope="all" type="button" class="matrix-scope-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">All 3 Gens (80 SKUs)</button>
+                  </div>
+
+                  <div id="matrix-sparsity-wrap" class="inline-flex rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)]">
+                    <button data-sparsity="dense" type="button" class="sparsity-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors">Dense</button>
+                    <button data-sparsity="sparse" type="button" class="sparsity-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors">Sparse 2:4</button>
+                  </div>
+                </div>
+
+                <div class="w-full md:w-64">
+                  <input id="matrix-search" type="search" placeholder="Search GPU, die, or VRAM..." class="w-full px-3 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+              </div>
+            </div>
+
+            <div id="matrix-container" class="space-y-5"></div>
+
+            <!-- Methodology Footer -->
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--card-border)] p-3 sm:p-4 text-xs text-[var(--muted-foreground)] space-y-1.5 leading-relaxed">
+              <div class="font-semibold text-[var(--foreground)]">Verified Metrics, Tensor Core Precision &amp; Pricing Notes</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+                <p><strong class="text-[var(--foreground)]">FP4 / FP8 Tensor TFLOPS:</strong> Native <strong>FP4</strong> launched on Blackwell (5th-gen Tensor Cores). Native <strong>FP8</strong> launched on Hopper &amp; Ada (4th-gen; FP16-accumulate peak shown). <strong>Ampere</strong> (3rd-gen) has no native FP4/FP8—native INT8 TOPS are shown for reference. Note that GB300/B300 Blackwell Ultra boosts <em>dense</em> FP4 by 1.5&times; over GB200/B200 (13.5–15 PFLOPS dense vs. 9–10 PFLOPS dense).</p>
+                <p><strong class="text-[var(--foreground)]">Ampere GA100 vs. GA10x:</strong> Datacenter <strong>GA100</strong> (TSMC 7nm) has <strong>64 FP32 CUDA cores/SM</strong>, whereas consumer/pro <strong>GA102–GA107</strong> (Samsung 8N), Hopper, Ada, and Blackwell use <strong>128 CUDA cores/SM</strong>.</p>
+                <p><strong class="text-[var(--foreground)]">Memory Bandwidth:</strong> Peak raw theoretical bandwidth (bus width &times; effective memory transfer rate / 8). Bandwidth, FP4/FP8 Tensor, and Pricing overlays use logarithmic bars so entry-level and datacenter tiers remain readable together.</p>
+                <p><strong class="text-[var(--foreground)]">Pricing &amp; OEM Tiers:</strong> Desktop launch MSRPs are official NVIDIA figures; OEM kit costs (~60–75% of launch MSRP) are estimates except where channel leaks exist (RTX 5090 ~$1.2k–$1.4k launch / ~$1.5k–$1.7k+ post-May 2026 +$300 hike). Datacenter &amp; laptop figures reflect analyst unit equivalents and finished notebook tiers.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 3: 3-GEN COMPARISON -->
+        <div id="view-compare" class="hidden space-y-4 min-w-0">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
+            <div class="space-y-1">
+              <h1 class="text-lg font-semibold text-[var(--foreground)]">3-Generation Silicon Evolution: Ampere &rarr; Hopper/Ada &rarr; Blackwell</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Track how every NVIDIA tier evolved from <strong class="text-[var(--foreground)]">Ampere (2020–2022, TSMC 7nm / Samsung 8N)</strong> through <strong class="text-[var(--foreground)]">Hopper &amp; Ada Lovelace (2022–2024, TSMC 4N)</strong> to <strong class="text-[var(--foreground)]">Blackwell (2025–2026, TSMC 4NP / 4N / 3nm)</strong> across die area, SMs, memory bandwidth, Tensor precision, TDP, and flagship pricing. Click any die to inspect its floorplan.
+              </p>
+            </div>
+            <div id="compare-grid" class="space-y-4"></div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
